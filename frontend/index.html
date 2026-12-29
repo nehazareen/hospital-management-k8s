@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hospital Management</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f0f5f7; color: #16313e; }
+        header { background: #126b72; color: white; padding: 28px; }
+        header h1 { margin: 0; font-size: 26px; }
+        main { max-width: 900px; margin: 32px auto; padding: 0 16px; }
+        section { background: white; padding: 24px; border-radius: 12px; border: 1px solid #d9e5e8; }
+        .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        h2 { margin: 0; font-size: 21px; }
+        button { background: #126b72; color: white; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { text-align: left; padding: 14px 10px; border-bottom: 1px solid #e1e9eb; }
+        th { background: #eef5f6; white-space: nowrap; }
+        #message { color: #425c66; }
+        #backend { font-size: 14px; overflow-wrap: anywhere; margin-bottom: 0; }
+    </style>
+</head>
+<body>
+    <header><h1>Hospital Management</h1></header>
+    <main>
+        <section>
+            <div class="heading">
+                <h2>Patient Directory</h2>
+                <button id="refresh" type="button">Refresh patients</button>
+            </div>
+            <p id="message" role="status">Loading patients...</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Patient</th><th>Department</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="patients"></tbody>
+                </table>
+            </div>
+            <p id="backend"></p>
+        </section>
+        <p>Demo application — fictional patient records only.</p>
+    </main>
+    <script>
+        const table = document.getElementById("patients");
+        const message = document.getElementById("message");
+        const backend = document.getElementById("backend");
+        const refresh = document.getElementById("refresh");
+
+        async function loadPatients() {
+            refresh.disabled = true;
+            message.textContent = "Loading patients...";
+            table.replaceChildren();
+            backend.textContent = "";
+
+            try {
+                const response = await fetch("/api/patients", { cache: "no-store" });
+                if (!response.ok) throw new Error("HTTP " + response.status);
+                const data = await response.json();
+
+                for (const patient of data.patients) {
+                    const row = document.createElement("tr");
+                    for (const value of [patient.id, patient.name, patient.department, patient.status]) {
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    }
+                    table.appendChild(row);
+                }
+                message.textContent = data.patients.length + " patients loaded successfully.";
+                backend.textContent = "Backend pod: " + data.backend;
+            } catch (error) {
+                message.textContent = "Unable to connect to the backend. Please try again.";
+            } finally {
+                refresh.disabled = false;
+            }
+        }
+
+        refresh.addEventListener("click", loadPatients);
+        loadPatients();
+    </script>
+</body>
+</html>
